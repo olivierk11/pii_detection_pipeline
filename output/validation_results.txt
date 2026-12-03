@@ -1,0 +1,267 @@
+==============================================================================
+VALIDATION RESULTS  -  Part 3: Data Validator
+==============================================================================
+Tool: custom rule engine (validator.py). Every rule from the brief's rule table
+is implemented as a separate, named check so failures can be traced precisely.
+Severity: ERROR = breaks a schema rule; WARNING = valid data, wrong formatting.
+
+SUMMARY
+-------
+  Dataset            : customers_raw.csv (raw)
+  Rows validated     : 220
+  Checks executed    : 6,783
+  Errors / warnings  : 103 / 8
+  Rows passing       : 136 (61.8%)
+  Rows with errors   : 84 (38.2%)
+  RESULT             : FAIL
+
+FAILURES BY RULE
+----------------
+  column          rule                severity   failures   description
+  customer_id     not_null            ERROR             0   Required value present
+  customer_id     positive_integer    ERROR             0   Integer > 0
+  customer_id     unique              ERROR             4   No duplicate IDs  <--
+  first_name      not_null            ERROR             4   Required value present  <--
+  first_name      length_2_50         ERROR             4   2-50 characters  <--
+  first_name      alphabetic          ERROR             4   Letters only (' - and space allowed between letters)  <--
+  last_name       not_null            ERROR             0   Required value present
+  last_name       length_2_50         ERROR             0   2-50 characters
+  last_name       alphabetic          ERROR             8   Letters only (' - and space allowed between letters)  <--
+  email           not_null            ERROR             4   Required value present  <--
+  email           email_format        ERROR             4   local@domain.tld  <--
+  phone           not_null            ERROR             4   Required value present  <--
+  phone           phone_valid         ERROR             4   Can be normalised to a 10-digit NANP number  <--
+  phone           phone_format        WARNING           8   Stored as XXX-XXX-XXXX  <--
+  date_of_birth   not_null            ERROR             0   Required value present
+  date_of_birth   iso_format          ERROR             4   Stored as YYYY-MM-DD  <--
+  date_of_birth   valid_date          ERROR             4   A real calendar date  <--
+  date_of_birth   not_future          ERROR             4   Not after the run date  <--
+  date_of_birth   age_max_150         ERROR             4   Age <= 150  <--
+  address         not_null            ERROR             5   Required value present  <--
+  address         length_10_200       ERROR             3   10-200 characters  <--
+  address         not_placeholder     ERROR             3   Not a placeholder such as '1 A St'  <--
+  income          not_null            ERROR             4   Required value present  <--
+  income          numeric             ERROR             0   Parses as a number
+  income          range_0_10M         ERROR             8   0 <= income <= 10,000,000  <--
+  account_status  not_null            ERROR             0   Required value present
+  account_status  allowed_value       ERROR            12   active / inactive / suspended  <--
+  created_date    not_null            ERROR             0   Required value present
+  created_date    iso_format          ERROR             3   Stored as YYYY-MM-DD  <--
+  created_date    valid_date          ERROR             4   A real calendar date  <--
+  created_date    not_future          ERROR             1   Not after the run date  <--
+  created_date    created_after_dob   ERROR             4   created_date >= date_of_birth  <--
+
+FAILURES BY COLUMN
+------------------
+  customer_id        4 failures in   4 rows
+  first_name        12 failures in  12 rows
+  last_name          8 failures in   8 rows
+  email              8 failures in   8 rows
+  phone             16 failures in  12 rows
+  date_of_birth     16 failures in  16 rows
+  address           11 failures in   8 rows
+  income            12 failures in  12 rows
+  account_status    12 failures in  12 rows
+  created_date      12 failures in   9 rows
+
+DETAILED FAILURES  (grouped by CSV line)
+----------------------------------------
+  line 134  (customer_id 133)
+      [ERROR  ] last_name       alphabetic         value='O'Br13n'  -> contains non-alphabetic characters
+  line 135  (customer_id 134)
+      [ERROR  ] address         length_10_200      value='1 A St'  -> length 6 outside 10-200
+      [ERROR  ] address         not_placeholder    value='1 A St'  -> placeholder value
+  line 136  (customer_id 135)
+      [ERROR  ] created_date    iso_format         value='13/40/2026'  -> not in YYYY-MM-DD format
+      [ERROR  ] created_date    valid_date         value='13/40/2026'  -> not a valid date (impossible calendar date)
+  line 137  (customer_id 136)
+      [ERROR  ] income          not_null           value=''  -> required value is missing
+  line 138  (customer_id 137)
+      [ERROR  ] phone           not_null           value=''  -> required value is missing
+  line 139  (customer_id 138)
+      [ERROR  ] address         not_null           value=''  -> required value is missing
+  line 140  (customer_id 139)
+      [ERROR  ] phone           phone_valid        value='12345'  -> not a usable phone number (wrong digit count (5))
+      [WARNING] phone           phone_format       value='12345'  -> not in XXX-XXX-XXXX format
+  line 141  (customer_id 140)
+      [ERROR  ] income          range_0_10M        value='48585388.93'  -> exceeds $10,000,000
+  line 142  (customer_id 141)
+      [ERROR  ] phone           not_null           value=''  -> required value is missing
+  line 143  (customer_id 142)
+      [ERROR  ] date_of_birth   age_max_150        value='1838-02-28'  -> implies age 188 (> 150)
+  line 144  (customer_id 143)
+      [ERROR  ] income          range_0_10M        value='-15292.13'  -> negative income
+  line 145  (customer_id 144)
+      [ERROR  ] account_status  allowed_value      value='SUSPENDED'  -> not one of ['active', 'inactive', 'suspended']
+  line 146  (customer_id 145)
+      [ERROR  ] account_status  allowed_value      value='closed'  -> not one of ['active', 'inactive', 'suspended']
+  line 147  (customer_id 146)
+      [ERROR  ] income          range_0_10M        value='-27260.3'  -> negative income
+  line 148  (customer_id 147)
+      [ERROR  ] first_name      length_2_50        value='MaximilianusMaximilianusMaximilianusM...'  -> length 60 outside 2-50
+  line 149  (customer_id 148)
+      [ERROR  ] date_of_birth   valid_date         value='2024-02-30'  -> not a valid date (impossible calendar date)
+  line 150  (customer_id 149)
+      [ERROR  ] email           email_format       value='missing.domain@'  -> invalid email format
+  line 151  (customer_id 150)
+      [ERROR  ] date_of_birth   iso_format         value='March 25, 1972'  -> not in YYYY-MM-DD format
+  line 152  (customer_id 151)
+      [ERROR  ] date_of_birth   age_max_150        value='1859-02-26'  -> implies age 167 (> 150)
+  line 153  (customer_id 152)
+      [ERROR  ] date_of_birth   valid_date         value='1990-13-05'  -> not a valid date (impossible calendar date)
+  line 154  (customer_id 153)
+      [ERROR  ] date_of_birth   age_max_150        value='1839-02-06'  -> implies age 187 (> 150)
+  line 155  (customer_id 154)
+      [ERROR  ] date_of_birth   age_max_150        value='1868-01-07'  -> implies age 158 (> 150)
+  line 156  (customer_id 155)
+      [ERROR  ] email           email_format       value='@nodomain.com'  -> invalid email format
+  line 157  (customer_id 156)
+      [ERROR  ] first_name      not_null           value=''  -> required value is missing
+  line 158  (customer_id 157)
+      [ERROR  ] date_of_birth   iso_format         value='November 10, 1970'  -> not in YYYY-MM-DD format
+  line 159  (customer_id 158)
+      [ERROR  ] first_name      alphabetic         value='  Mark  '  -> has leading/trailing whitespace
+      [ERROR  ] last_name       alphabetic         value=' Garcia'  -> has leading/trailing whitespace
+      [ERROR  ] account_status  allowed_value      value=' suspended '  -> not one of ['active', 'inactive', 'suspended']
+  line 160  (customer_id 159)
+      [ERROR  ] account_status  allowed_value      value='SUSPENDED'  -> not one of ['active', 'inactive', 'suspended']
+  line 161  (customer_id 160)
+      [ERROR  ] first_name      length_2_50        value='MaximilianusMaximilianusMaximilianusM...'  -> length 60 outside 2-50
+  line 162  (customer_id 161)
+      [ERROR  ] account_status  allowed_value      value='ACTIVE'  -> not one of ['active', 'inactive', 'suspended']
+  line 163  (customer_id 162)
+      [ERROR  ] first_name      length_2_50        value='MaximilianusMaximilianusMaximilianusM...'  -> length 60 outside 2-50
+  line 164  (customer_id 163)
+      [ERROR  ] phone           phone_valid        value='555-CALL-NOW'  -> not a usable phone number (contains letters)
+      [WARNING] phone           phone_format       value='555-CALL-NOW'  -> not in XXX-XXX-XXXX format
+  line 165  (customer_id 164)
+      [ERROR  ] first_name      length_2_50        value='MaximilianusMaximilianusMaximilianusM...'  -> length 60 outside 2-50
+  line 166  (customer_id 61)
+      [ERROR  ] customer_id     unique             value='61'  -> duplicate of line 62
+  line 167  (customer_id 166)
+      [ERROR  ] income          range_0_10M        value='44036548.38'  -> exceeds $10,000,000
+  line 168  (customer_id 167)
+      [ERROR  ] account_status  allowed_value      value='unknown'  -> not one of ['active', 'inactive', 'suspended']
+  line 169  (customer_id 168)
+      [ERROR  ] address         length_10_200      value='1 A St'  -> length 6 outside 10-200
+      [ERROR  ] address         not_placeholder    value='1 A St'  -> placeholder value
+  line 170  (customer_id 57)
+      [ERROR  ] customer_id     unique             value='57'  -> duplicate of line 58
+  line 171  (customer_id 170)
+      [ERROR  ] address         not_null           value=''  -> required value is missing
+  line 172  (customer_id 171)
+      [ERROR  ] address         not_null           value=''  -> required value is missing
+  line 173  (customer_id 172)
+      [ERROR  ] created_date    valid_date         value='2026-02-30'  -> not a valid date (impossible calendar date)
+  line 174  (customer_id 173)
+      [ERROR  ] first_name      not_null           value=''  -> required value is missing
+  line 175  (customer_id 174)
+      [ERROR  ] address         length_10_200      value='1 A St'  -> length 6 outside 10-200
+      [ERROR  ] address         not_placeholder    value='1 A St'  -> placeholder value
+  line 176  (customer_id 175)
+      [ERROR  ] account_status  allowed_value      value='unknown'  -> not one of ['active', 'inactive', 'suspended']
+  line 177  (customer_id 176)
+      [ERROR  ] date_of_birth   not_future         value='2027-12-21'  -> date is in the future (after 2026-12-02)
+      [ERROR  ] created_date    created_after_dob  value='2017-12-27'  -> account created before date of birth (2027-12-21)
+  line 178  (customer_id 177)
+      [ERROR  ] address         not_null           value=''  -> required value is missing
+      [ERROR  ] created_date    not_future         value='2026-12-03'  -> date is in the future (after 2026-12-02)
+  line 179  (customer_id 178)
+      [ERROR  ] last_name       alphabetic         value='Smith$'  -> contains non-alphabetic characters
+  line 180  (customer_id 179)
+      [ERROR  ] phone           not_null           value=''  -> required value is missing
+  line 181  (customer_id 180)
+      [ERROR  ] date_of_birth   iso_format         value='21-04-1964'  -> not in YYYY-MM-DD format
+  line 182  (customer_id 181)
+      [ERROR  ] email           not_null           value=''  -> required value is missing
+  line 183  (customer_id 182)
+      [ERROR  ] date_of_birth   valid_date         value='2024-02-30'  -> not a valid date (impossible calendar date)
+  line 184  (customer_id 183)
+      [ERROR  ] date_of_birth   iso_format         value='12/18/1995'  -> not in YYYY-MM-DD format
+  line 185  (customer_id 184)
+      [ERROR  ] income          not_null           value=''  -> required value is missing
+  line 186  (customer_id 185)
+      [ERROR  ] first_name      not_null           value=''  -> required value is missing
+  line 187  (customer_id 186)
+      [ERROR  ] first_name      alphabetic         value='  Barbara  '  -> has leading/trailing whitespace
+      [ERROR  ] last_name       alphabetic         value=' Perez'  -> has leading/trailing whitespace
+      [ERROR  ] account_status  allowed_value      value=' inactive '  -> not one of ['active', 'inactive', 'suspended']
+  line 188  (customer_id 187)
+      [ERROR  ] date_of_birth   valid_date         value='2024-02-30'  -> not a valid date (impossible calendar date)
+  line 189  (customer_id 188)
+      [ERROR  ] address         not_null           value='N/A'  -> required value is missing
+  line 190  (customer_id 189)
+      [ERROR  ] date_of_birth   not_future         value='2034-07-25'  -> date is in the future (after 2026-12-02)
+      [ERROR  ] created_date    created_after_dob  value='2022-06-13'  -> account created before date of birth (2034-07-25)
+  line 191  (customer_id 190)
+      [ERROR  ] account_status  allowed_value      value='ACTIVE-ish'  -> not one of ['active', 'inactive', 'suspended']
+  line 192  (customer_id 191)
+      [ERROR  ] phone           not_null           value=''  -> required value is missing
+  line 193  (customer_id 192)
+      [ERROR  ] email           not_null           value=''  -> required value is missing
+  line 194  (customer_id 193)
+      [ERROR  ] first_name      alphabetic         value='  Betty  '  -> has leading/trailing whitespace
+      [ERROR  ] last_name       alphabetic         value=' Smith'  -> has leading/trailing whitespace
+      [ERROR  ] account_status  allowed_value      value=' active '  -> not one of ['active', 'inactive', 'suspended']
+  line 195  (customer_id 194)
+      [ERROR  ] income          range_0_10M        value='25849779.11'  -> exceeds $10,000,000
+  line 196  (customer_id 195)
+      [WARNING] phone           phone_format       value='525.663.5455'  -> not in XXX-XXX-XXXX format
+  line 197  (customer_id 196)
+      [ERROR  ] last_name       alphabetic         value='123456'  -> contains non-alphabetic characters
+  line 198  (customer_id 197)
+      [WARNING] phone           phone_format       value='(796) 800-5240'  -> not in XXX-XXX-XXXX format
+  line 199  (customer_id 198)
+      [ERROR  ] phone           phone_valid        value='555-CALL-NOW'  -> not a usable phone number (contains letters)
+      [WARNING] phone           phone_format       value='555-CALL-NOW'  -> not in XXX-XXX-XXXX format
+  line 200  (customer_id 199)
+      [ERROR  ] income          range_0_10M        value='-7405.05'  -> negative income
+  line 201  (customer_id 200)
+      [ERROR  ] income          range_0_10M        value='-48451.6'  -> negative income
+  line 202  (customer_id 31)
+      [ERROR  ] customer_id     unique             value='31'  -> duplicate of line 32
+  line 203  (customer_id 64)
+      [ERROR  ] customer_id     unique             value='64'  -> duplicate of line 65
+  line 204  (customer_id 203)
+      [ERROR  ] email           not_null           value=''  -> required value is missing
+  line 205  (customer_id 204)
+      [ERROR  ] date_of_birth   not_future         value='2027-10-23'  -> date is in the future (after 2026-12-02)
+      [ERROR  ] created_date    created_after_dob  value='2016-12-15'  -> account created before date of birth (2027-10-23)
+  line 206  (customer_id 205)
+      [ERROR  ] account_status  allowed_value      value='SUSPENDED'  -> not one of ['active', 'inactive', 'suspended']
+  line 207  (customer_id 206)
+      [ERROR  ] date_of_birth   not_future         value='2035-10-28'  -> date is in the future (after 2026-12-02)
+      [ERROR  ] created_date    created_after_dob  value='2022-08-01'  -> account created before date of birth (2035-10-28)
+  line 208  (customer_id 207)
+      [WARNING] phone           phone_format       value='(515) 674-5341'  -> not in XXX-XXX-XXXX format
+  line 209  (customer_id 208)
+      [ERROR  ] email           email_format       value='spaced name@example.com'  -> invalid email format
+  line 210  (customer_id 209)
+      [ERROR  ] email           email_format       value='not-an-email'  -> invalid email format
+  line 211  (customer_id 210)
+      [WARNING] phone           phone_format       value='+1-466-378-1509'  -> not in XXX-XXX-XXXX format
+  line 212  (customer_id 211)
+      [ERROR  ] first_name      not_null           value=''  -> required value is missing
+  line 213  (customer_id 212)
+      [ERROR  ] created_date    iso_format         value='not-a-date'  -> not in YYYY-MM-DD format
+      [ERROR  ] created_date    valid_date         value='not-a-date'  -> not a valid date (unparseable text)
+  line 214  (customer_id 213)
+      [ERROR  ] email           not_null           value=''  -> required value is missing
+  line 215  (customer_id 214)
+      [ERROR  ] income          not_null           value=''  -> required value is missing
+  line 216  (customer_id 215)
+      [ERROR  ] phone           phone_valid        value='000-000-0000000'  -> not a usable phone number (wrong digit count (13))
+      [WARNING] phone           phone_format       value='000-000-0000000'  -> not in XXX-XXX-XXXX format
+  line 217  (customer_id 216)
+      [ERROR  ] created_date    iso_format         value='13/40/2026'  -> not in YYYY-MM-DD format
+      [ERROR  ] created_date    valid_date         value='13/40/2026'  -> not a valid date (impossible calendar date)
+  line 218  (customer_id 217)
+      [ERROR  ] first_name      alphabetic         value='  Kevin  '  -> has leading/trailing whitespace
+      [ERROR  ] last_name       alphabetic         value=' Johnson'  -> has leading/trailing whitespace
+      [ERROR  ] account_status  allowed_value      value=' inactive '  -> not one of ['active', 'inactive', 'suspended']
+  line 219  (customer_id 218)
+      [ERROR  ] income          range_0_10M        value='42946936.78'  -> exceeds $10,000,000
+  line 220  (customer_id 219)
+      [ERROR  ] last_name       alphabetic         value='O'Br13n'  -> contains non-alphabetic characters
+  line 221  (customer_id 220)
+      [ERROR  ] income          not_null           value=''  -> required value is missing
