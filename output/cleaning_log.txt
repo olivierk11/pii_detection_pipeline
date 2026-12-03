@@ -1,0 +1,297 @@
+==============================================================================
+CLEANING LOG  -  Part 4: Clean the Data
+==============================================================================
+Input rows  : 220
+Output rows : 220  (rows dropped: 0)
+Changes     : 89 logged changes
+Output file : customers_cleaned.csv (original 10 columns + dq_flags)
+
+STRATEGY
+--------
+  ("fix if certain, otherwise blank + flag")
+  * FIX       when the correct value can be derived with certainty
+              (format conversions, trimming, casing).
+  * RECOVER   corrupted names from the email address (first.last@...), but only
+              when the *other* name on the row matches the email, which proves
+              the email belongs to this person.
+  * REASSIGN  colliding customer_ids: the first occurrence keeps the ID; later
+              ones get the number embedded in their email if it is free,
+              otherwise max(id)+1.
+  * BLANK + FLAG anything that cannot be fixed with certainty (invalid email,
+              junk phone, impossible / future dates, negative or > $10M income,
+              unknown status, placeholder address). The value is set to empty and
+              a reason is added to a new `dq_flags` column. We never invent data.
+  * DELETE    only exact duplicate rows (none found in this file). Rows with bad
+              fields are kept: the rest of the record is still valuable and
+              deleting would hide the problem from the people who must fix it.
+
+  Normalisation rules: phone -> XXX-XXX-XXXX; dates -> YYYY-MM-DD; names -> Title
+  Case (ALL-CAPS / lower-case only, so mixed case like 'McDonald' is preserved);
+  email -> lower case; status -> lower case; income -> 2 decimal places.
+
+SUMMARY OF CHANGES BY ACTION
+----------------------------
+  BLANKED+FLAGGED    40
+  NORMALIZED         21
+  TRIMMED            12
+  RECOVERED          12
+  REASSIGNED          4
+
+SUMMARY OF CHANGES BY COLUMN
+----------------------------
+  customer_id     REASSIGNED 4
+  first_name      RECOVERED 8, TRIMMED 4, NORMALIZED 4
+  last_name       TRIMMED 4, RECOVERED 4, NORMALIZED 4
+  email           BLANKED+FLAGGED 4
+  phone           BLANKED+FLAGGED 4, NORMALIZED 4
+  date_of_birth   BLANKED+FLAGGED 12, NORMALIZED 4
+  address         BLANKED+FLAGGED 3, NORMALIZED 1
+  income          BLANKED+FLAGGED 8
+  account_status  TRIMMED 4, NORMALIZED 4, BLANKED+FLAGGED 4
+  created_date    BLANKED+FLAGGED 5
+
+POST-VALIDATION  (validators re-run on the cleaned data)
+--------------------------------------------------------
+  BEFORE cleaning:
+  Dataset            : customers_raw.csv (raw)
+  Rows validated     : 220
+  Checks executed    : 6,783
+  Errors / warnings  : 103 / 8
+  Rows passing       : 136 (61.8%)
+  Rows with errors   : 84 (38.2%)
+  RESULT             : FAIL
+
+  AFTER cleaning (blank values allowed only where the strategy blanked + flagged them):
+  Dataset            : cleaned
+  Rows validated     : 220
+  Checks executed    : 6,690
+  Errors / warnings  : 0 / 0
+  Rows passing       : 220 (100.0%)
+  Rows with errors   : 0 (0.0%)
+  RESULT             : PASS
+  Deliberate nulls (allowed, flagged in dq_flags): account_status=4, address=8, created_date=5, date_of_birth=12, email=8, income=12, phone=8
+
+  Blank values not explained by a dq_flag: 0  -> OK
+  Errors: 103 -> 0   Warnings: 8 -> 0
+
+  Rule-by-rule after cleaning:
+  column          rule                severity   failures   description
+  customer_id     not_null            ERROR             0   Required value present
+  customer_id     positive_integer    ERROR             0   Integer > 0
+  customer_id     unique              ERROR             0   No duplicate IDs
+  first_name      not_null            ERROR             0   Required value present
+  first_name      length_2_50         ERROR             0   2-50 characters
+  first_name      alphabetic          ERROR             0   Letters only (' - and space allowed between letters)
+  last_name       not_null            ERROR             0   Required value present
+  last_name       length_2_50         ERROR             0   2-50 characters
+  last_name       alphabetic          ERROR             0   Letters only (' - and space allowed between letters)
+  email           not_null            ERROR             0   Required value present
+  email           email_format        ERROR             0   local@domain.tld
+  phone           not_null            ERROR             0   Required value present
+  phone           phone_valid         ERROR             0   Can be normalised to a 10-digit NANP number
+  phone           phone_format        WARNING           0   Stored as XXX-XXX-XXXX
+  date_of_birth   not_null            ERROR             0   Required value present
+  date_of_birth   iso_format          ERROR             0   Stored as YYYY-MM-DD
+  date_of_birth   valid_date          ERROR             0   A real calendar date
+  date_of_birth   not_future          ERROR             0   Not after the run date
+  date_of_birth   age_max_150         ERROR             0   Age <= 150
+  address         not_null            ERROR             0   Required value present
+  address         length_10_200       ERROR             0   10-200 characters
+  address         not_placeholder     ERROR             0   Not a placeholder such as '1 A St'
+  income          not_null            ERROR             0   Required value present
+  income          numeric             ERROR             0   Parses as a number
+  income          range_0_10M         ERROR             0   0 <= income <= 10,000,000
+  account_status  not_null            ERROR             0   Required value present
+  account_status  allowed_value       ERROR             0   active / inactive / suspended
+  created_date    not_null            ERROR             0   Required value present
+  created_date    iso_format          ERROR             0   Stored as YYYY-MM-DD
+  created_date    valid_date          ERROR             0   A real calendar date
+  created_date    not_future          ERROR             0   Not after the run date
+  created_date    created_after_dob   ERROR             0   created_date >= date_of_birth
+
+RECORDS FLAGGED FOR REVIEW  (72 of 220, 32.7%)
+----------------------------------------------
+     8  first_name_recovered_from_email
+     5  address_missing
+     4  last_name_recovered_from_email
+     4  created_date_invalid
+     4  income_missing
+     4  phone_missing
+     4  phone_invalid
+     4  income_out_of_range
+     4  dob_implausible_age
+     4  income_negative
+     4  status_needs_review
+     4  dob_invalid
+     4  email_invalid
+     4  customer_id_reassigned
+     4  dob_future
+     4  email_missing
+     3  address_invalid
+     1  created_date_future
+
+  id  133: last_name_recovered_from_email
+  id  134: address_invalid
+  id  135: created_date_invalid
+  id  136: income_missing
+  id  137: phone_missing
+  id  138: address_missing
+  id  139: phone_invalid
+  id  140: income_out_of_range
+  id  141: phone_missing
+  id  142: dob_implausible_age
+  id  143: income_negative
+  id  145: status_needs_review
+  id  146: income_negative
+  id  147: first_name_recovered_from_email
+  id  148: dob_invalid
+  id  149: email_invalid
+  id  151: dob_implausible_age
+  id  152: dob_invalid
+  id  153: dob_implausible_age
+  id  154: dob_implausible_age
+  id  155: email_invalid
+  id  156: first_name_recovered_from_email
+  id  160: first_name_recovered_from_email
+  id  162: first_name_recovered_from_email
+  id  163: phone_invalid
+  id  164: first_name_recovered_from_email
+  id  165: customer_id_reassigned
+  id  166: income_out_of_range
+  id  167: status_needs_review
+  id  168: address_invalid
+  id  169: customer_id_reassigned
+  id  170: address_missing
+  id  171: address_missing
+  id  172: created_date_invalid
+  id  173: first_name_recovered_from_email
+  id  174: address_invalid
+  id  175: status_needs_review
+  id  176: dob_future
+  id  177: created_date_future;address_missing
+  id  178: last_name_recovered_from_email
+  id  179: phone_missing
+  id  181: email_missing
+  id  182: dob_invalid
+  id  184: income_missing
+  id  185: first_name_recovered_from_email
+  id  187: dob_invalid
+  id  188: address_missing
+  id  189: dob_future
+  id  190: status_needs_review
+  id  191: phone_missing
+  id  192: email_missing
+  id  194: income_out_of_range
+  id  196: last_name_recovered_from_email
+  id  198: phone_invalid
+  id  199: income_negative
+  id  200: income_negative
+  id  201: customer_id_reassigned
+  id  202: customer_id_reassigned
+  id  203: email_missing
+  id  204: dob_future
+  id  206: dob_future
+  id  208: email_invalid
+  id  209: email_invalid
+  id  211: first_name_recovered_from_email
+  id  212: created_date_invalid
+  id  213: email_missing
+  id  214: income_missing
+  id  215: phone_invalid
+  id  216: created_date_invalid
+  id  218: income_out_of_range
+  id  219: last_name_recovered_from_email
+  id  220: income_missing
+
+DETAILED CHANGE LOG
+-------------------
+  line orig_id  column         action           old -> new                                       reason
+   159     158  first_name     TRIMMED          '  Mark  ' -> 'Mark'                             leading/trailing whitespace removed
+   187     186  first_name     TRIMMED          '  Barbara  ' -> 'Barbara'                       leading/trailing whitespace removed
+   194     193  first_name     TRIMMED          '  Betty  ' -> 'Betty'                           leading/trailing whitespace removed
+   218     217  first_name     TRIMMED          '  Kevin  ' -> 'Kevin'                           leading/trailing whitespace removed
+   159     158  last_name      TRIMMED          ' Garcia' -> 'Garcia'                            leading/trailing whitespace removed
+   187     186  last_name      TRIMMED          ' Perez' -> 'Perez'                              leading/trailing whitespace removed
+   194     193  last_name      TRIMMED          ' Smith' -> 'Smith'                              leading/trailing whitespace removed
+   218     217  last_name      TRIMMED          ' Johnson' -> 'Johnson'                          leading/trailing whitespace removed
+   189     188  address        NORMALIZED       N/A -> (blank)                                   null token converted to empty
+   159     158  account_status TRIMMED          ' suspended ' -> 'suspended'                     leading/trailing whitespace removed
+   187     186  account_status TRIMMED          ' inactive ' -> 'inactive'                       leading/trailing whitespace removed
+   194     193  account_status TRIMMED          ' active ' -> 'active'                           leading/trailing whitespace removed
+   218     217  account_status TRIMMED          ' inactive ' -> 'inactive'                       leading/trailing whitespace removed
+   166      61  customer_id    REASSIGNED       61 -> 165                                        duplicate ID; reassigned using number embedded in email
+   170      57  customer_id    REASSIGNED       57 -> 169                                        duplicate ID; reassigned using number embedded in email
+   202      31  customer_id    REASSIGNED       31 -> 201                                        duplicate ID; reassigned using number embedded in email
+   203      64  customer_id    REASSIGNED       64 -> 202                                        duplicate ID; reassigned using number embedded in email
+   134     133  last_name      RECOVERED        O'Br13n -> Gonzalez                              non-alphabetic characters; recovered from email (other name matches email)
+   145     144  first_name     NORMALIZED       JOSEPH -> Joseph                                 converted to Title Case
+   145     144  last_name      NORMALIZED       martinez -> Martinez                             converted to Title Case
+   148     147  first_name     RECOVERED        MaximilianusMaximil... -> Michael                length 60; recovered from email (other name matches email)
+   157     156  first_name     RECOVERED         -> Andrew                                       missing; recovered from email (other name matches email)
+   160     159  first_name     NORMALIZED       MATTHEW -> Matthew                               converted to Title Case
+   160     159  last_name      NORMALIZED       brown -> Brown                                   converted to Title Case
+   161     160  first_name     RECOVERED        MaximilianusMaximil... -> Anthony                length 60; recovered from email (other name matches email)
+   162     161  first_name     NORMALIZED       MICHAEL -> Michael                               converted to Title Case
+   162     161  last_name      NORMALIZED       martin -> Martin                                 converted to Title Case
+   163     162  first_name     RECOVERED        MaximilianusMaximil... -> Joseph                 length 60; recovered from email (other name matches email)
+   165     164  first_name     RECOVERED        MaximilianusMaximil... -> Barbara                length 60; recovered from email (other name matches email)
+   174     173  first_name     RECOVERED         -> Andrew                                       missing; recovered from email (other name matches email)
+   179     178  last_name      RECOVERED        Smith$ -> White                                  non-alphabetic characters; recovered from email (other name matches email)
+   186     185  first_name     RECOVERED         -> Barbara                                      missing; recovered from email (other name matches email)
+   197     196  last_name      RECOVERED        123456 -> Taylor                                 non-alphabetic characters; recovered from email (other name matches email)
+   206     205  first_name     NORMALIZED       MATTHEW -> Matthew                               converted to Title Case
+   206     205  last_name      NORMALIZED       ramirez -> Ramirez                               converted to Title Case
+   212     211  first_name     RECOVERED         -> Paul                                         missing; recovered from email (other name matches email)
+   220     219  last_name      RECOVERED        O'Br13n -> Thomas                                non-alphabetic characters; recovered from email (other name matches email)
+   150     149  email          BLANKED+FLAGGED  missing.domain@ -> (blank)                       invalid email format
+   156     155  email          BLANKED+FLAGGED  @nodomain.com -> (blank)                         invalid email format
+   209     208  email          BLANKED+FLAGGED  spaced name@example... -> (blank)                invalid email format
+   210     209  email          BLANKED+FLAGGED  not-an-email -> (blank)                          invalid email format
+   140     139  phone          BLANKED+FLAGGED  12345 -> (blank)                                 wrong digit count (5)
+   164     163  phone          BLANKED+FLAGGED  555-CALL-NOW -> (blank)                          contains letters
+   196     195  phone          NORMALIZED       525.663.5455 -> 525-663-5455                     reformatted to XXX-XXX-XXXX
+   198     197  phone          NORMALIZED       (796) 800-5240 -> 796-800-5240                   reformatted to XXX-XXX-XXXX
+   199     198  phone          BLANKED+FLAGGED  555-CALL-NOW -> (blank)                          contains letters
+   208     207  phone          NORMALIZED       (515) 674-5341 -> 515-674-5341                   reformatted to XXX-XXX-XXXX
+   211     210  phone          NORMALIZED       +1-466-378-1509 -> 466-378-1509                  reformatted to XXX-XXX-XXXX
+   216     215  phone          BLANKED+FLAGGED  000-000-0000000 -> (blank)                       wrong digit count (13)
+   143     142  date_of_birth  BLANKED+FLAGGED  1838-02-28 -> (blank)                            implies age 188 > 150
+   149     148  date_of_birth  BLANKED+FLAGGED  2024-02-30 -> (blank)                            invalid date (impossible calendar date)
+   151     150  date_of_birth  NORMALIZED       March 25, 1972 -> 1972-03-25                     converted from Month D, YYYY
+   152     151  date_of_birth  BLANKED+FLAGGED  1859-02-26 -> (blank)                            implies age 167 > 150
+   153     152  date_of_birth  BLANKED+FLAGGED  1990-13-05 -> (blank)                            invalid date (impossible calendar date)
+   154     153  date_of_birth  BLANKED+FLAGGED  1839-02-06 -> (blank)                            implies age 187 > 150
+   155     154  date_of_birth  BLANKED+FLAGGED  1868-01-07 -> (blank)                            implies age 158 > 150
+   158     157  date_of_birth  NORMALIZED       November 10, 1970 -> 1970-11-10                  converted from Month D, YYYY
+   177     176  date_of_birth  BLANKED+FLAGGED  2027-12-21 -> (blank)                            date in the future
+   181     180  date_of_birth  NORMALIZED       21-04-1964 -> 1964-04-21                         converted from DD-MM-YYYY
+   183     182  date_of_birth  BLANKED+FLAGGED  2024-02-30 -> (blank)                            invalid date (impossible calendar date)
+   184     183  date_of_birth  NORMALIZED       12/18/1995 -> 1995-12-18                         converted from MM/DD/YYYY (assumed US MM/DD/YYYY)
+   188     187  date_of_birth  BLANKED+FLAGGED  2024-02-30 -> (blank)                            invalid date (impossible calendar date)
+   190     189  date_of_birth  BLANKED+FLAGGED  2034-07-25 -> (blank)                            date in the future
+   205     204  date_of_birth  BLANKED+FLAGGED  2027-10-23 -> (blank)                            date in the future
+   207     206  date_of_birth  BLANKED+FLAGGED  2035-10-28 -> (blank)                            date in the future
+   136     135  created_date   BLANKED+FLAGGED  13/40/2026 -> (blank)                            invalid date (impossible calendar date)
+   173     172  created_date   BLANKED+FLAGGED  2026-02-30 -> (blank)                            invalid date (impossible calendar date)
+   178     177  created_date   BLANKED+FLAGGED  2026-12-03 -> (blank)                            date in the future
+   213     212  created_date   BLANKED+FLAGGED  not-a-date -> (blank)                            invalid date (unparseable text)
+   217     216  created_date   BLANKED+FLAGGED  13/40/2026 -> (blank)                            invalid date (impossible calendar date)
+   135     134  address        BLANKED+FLAGGED  1 A St -> (blank)                                placeholder / too short
+   169     168  address        BLANKED+FLAGGED  1 A St -> (blank)                                placeholder / too short
+   175     174  address        BLANKED+FLAGGED  1 A St -> (blank)                                placeholder / too short
+   141     140  income         BLANKED+FLAGGED  48585388.93 -> (blank)                           exceeds $10,000,000 (possible cents/dollars unit error)
+   144     143  income         BLANKED+FLAGGED  -15292.13 -> (blank)                             negative income
+   147     146  income         BLANKED+FLAGGED  -27260.3 -> (blank)                              negative income
+   167     166  income         BLANKED+FLAGGED  44036548.38 -> (blank)                           exceeds $10,000,000 (possible cents/dollars unit error)
+   195     194  income         BLANKED+FLAGGED  25849779.11 -> (blank)                           exceeds $10,000,000 (possible cents/dollars unit error)
+   200     199  income         BLANKED+FLAGGED  -7405.05 -> (blank)                              negative income
+   201     200  income         BLANKED+FLAGGED  -48451.6 -> (blank)                              negative income
+   219     218  income         BLANKED+FLAGGED  42946936.78 -> (blank)                           exceeds $10,000,000 (possible cents/dollars unit error)
+   145     144  account_status NORMALIZED       SUSPENDED -> suspended                           lower-cased
+   146     145  account_status BLANKED+FLAGGED  closed -> (blank)                                not an allowed value - needs business decision
+   160     159  account_status NORMALIZED       SUSPENDED -> suspended                           lower-cased
+   162     161  account_status NORMALIZED       ACTIVE -> active                                 lower-cased
+   168     167  account_status BLANKED+FLAGGED  unknown -> (blank)                               not an allowed value - needs business decision
+   176     175  account_status BLANKED+FLAGGED  unknown -> (blank)                               not an allowed value - needs business decision
+   191     190  account_status BLANKED+FLAGGED  ACTIVE-ish -> (blank)                            not an allowed value - needs business decision
+   206     205  account_status NORMALIZED       SUSPENDED -> suspended                           lower-cased
