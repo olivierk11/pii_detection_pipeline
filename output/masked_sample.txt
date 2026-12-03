@@ -1,0 +1,144 @@
+==============================================================================
+MASKED SAMPLE  -  Part 5: Mask PII (Before / After comparison)
+==============================================================================
+Records masked : 220
+Output file    : customers_masked.csv
+
+MASKING RULES APPLIED
+---------------------
+  first_name / last_name : first initial + ***        John / Doe -> J*** / D***
+  email                  : first char + ***@domain     john.doe@gmail.com -> j***@gmail.com
+  phone                  : last 4 digits only          555-123-4567 -> ***-***-4567
+  address                : fully redacted              -> [MASKED ADDRESS]
+  date_of_birth          : year only                   1985-03-15 -> 1985-**-**
+  Unchanged              : customer_id, income, account_status, created_date, dq_flags
+  Blank values stay blank.
+
+BEFORE / AFTER  (8 records: first rows + edge cases)
+----------------------------------------------------
+
+  customer_id 1
+    field          BEFORE (cleaned)                              AFTER (masked)
+    first_name     Linda                                         L***
+    last_name      Smith                                         S***
+    email          linda.smith1@example.net                      l***@example.net
+    phone          450-428-3286                                  ***-***-3286
+    date_of_birth  1992-02-22                                    1992-**-**
+    address        9035 Oak Avenue, Arlington, VA 22201          [MASKED ADDRESS]
+    income         117447.43                                     117447.43
+    account_status active                                        active
+
+  customer_id 2
+    field          BEFORE (cleaned)                              AFTER (masked)
+    first_name     Andrew                                        A***
+    last_name      Martin                                        M***
+    email          andrew.martin2@example.com                    a***@example.com
+    phone          774-403-9928                                  ***-***-9928
+    date_of_birth  1971-04-15                                    1971-**-**
+    address        9754 Elm Street, Springfield, IL 62701        [MASKED ADDRESS]
+    income         188867.16                                     188867.16
+    account_status active                                        active
+
+  customer_id 133   [dq_flags: last_name_recovered_from_email]
+    field          BEFORE (cleaned)                              AFTER (masked)
+    first_name     Matthew                                       M***
+    last_name      Gonzalez                                      G***
+    email          matthew.gonzalez133@example.org               m***@example.org
+    phone          978-579-9437                                  ***-***-9437
+    date_of_birth  1980-02-11                                    1980-**-**
+    address        4060 Sunset Boulevard, Riverside, CA 92501    [MASKED ADDRESS]
+    income         84703.99                                      84703.99
+    account_status active                                        active
+
+  customer_id 139   [dq_flags: phone_invalid]
+    field          BEFORE (cleaned)                              AFTER (masked)
+    first_name     Michelle                                      M***
+    last_name      Hernandez                                     H***
+    email          michelle.hernandez139@example.org             m***@example.org
+    phone          (blank)                                       (blank)
+    date_of_birth  1982-06-17                                    1982-**-**
+    address        8451 River Drive, Madison, WI 53703           [MASKED ADDRESS]
+    income         178252.84                                     178252.84
+    account_status inactive                                      inactive
+
+  customer_id 147   [dq_flags: first_name_recovered_from_email]
+    field          BEFORE (cleaned)                              AFTER (masked)
+    first_name     Michael                                       M***
+    last_name      Perez                                         P***
+    email          michael.perez147@example.org                  m***@example.org
+    phone          205-763-3587                                  ***-***-3587
+    date_of_birth  1971-11-16                                    1971-**-**
+    address        7922 Pine Road, Clinton, NY 13323             [MASKED ADDRESS]
+    income         96087.55                                      96087.55
+    account_status suspended                                     suspended
+
+  customer_id 155   [dq_flags: email_invalid]
+    field          BEFORE (cleaned)                              AFTER (masked)
+    first_name     Linda                                         L***
+    last_name      Johnson                                       J***
+    email          (blank)                                       (blank)
+    phone          786-749-3455                                  ***-***-3455
+    date_of_birth  1955-06-28                                    1955-**-**
+    address        8625 Sunset Boulevard, Riverside, CA 92501    [MASKED ADDRESS]
+    income         172222.59                                     172222.59
+    account_status suspended                                     suspended
+
+  customer_id 197
+    field          BEFORE (cleaned)                              AFTER (masked)
+    first_name     Ashley                                        A***
+    last_name      Martinez                                      M***
+    email          ashley.martinez197@example.org                a***@example.org
+    phone          796-800-5240                                  ***-***-5240
+    date_of_birth  1984-01-28                                    1984-**-**
+    address        5982 Maple Street, Madison, WI 53703          [MASKED ADDRESS]
+    income         56945.36                                      56945.36
+    account_status inactive                                      inactive
+
+  customer_id 210
+    field          BEFORE (cleaned)                              AFTER (masked)
+    first_name     William                                       W***
+    last_name      Lee                                           L***
+    email          william.lee210@example.org                    w***@example.org
+    phone          466-378-1509                                  ***-***-1509
+    date_of_birth  1984-11-06                                    1984-**-**
+    address        7310 Birch Court, Georgetown, OH 45121        [MASKED ADDRESS]
+    income         161152.97                                     161152.97
+    account_status active                                        active
+
+TABULAR VIEW  (first 10 masked rows)
+------------------------------------
+customer_id first_name last_name                 email        phone date_of_birth          address    income account_status
+          1       L***      S***      l***@example.net ***-***-3286    1992-**-** [MASKED ADDRESS] 117447.43         active
+          2       A***      M***      a***@example.com ***-***-9928    1971-**-** [MASKED ADDRESS] 188867.16         active
+          3       S***      J***      s***@example.org ***-***-2674    1950-**-** [MASKED ADDRESS]  84078.42         active
+          4       L***      R*** l***@mail.example.com ***-***-5803    1998-**-** [MASKED ADDRESS] 177369.23         active
+          5       C***      W***      c***@example.org ***-***-5554    1974-**-** [MASKED ADDRESS] 103317.39      suspended
+          6       J***      M***      j***@example.org ***-***-5010    1955-**-** [MASKED ADDRESS] 173138.22         active
+          7       D***      G***      d***@example.net ***-***-6155    1958-**-** [MASKED ADDRESS]  84154.60         active
+          8       T***      W*** t***@mail.example.com ***-***-6930    1959-**-** [MASKED ADDRESS] 210553.82         active
+          9       M***      M***      m***@example.com ***-***-8668    1978-**-** [MASKED ADDRESS] 187186.09      suspended
+         10       M***      G*** m***@mail.example.com ***-***-5315    1977-**-** [MASKED ADDRESS] 157101.68         active
+
+LEAK CHECK  (masked file re-scanned with detection regexes)
+-----------------------------------------------------------
+  full email (2+ chars before @)       0  OK
+  full phone number                    0  OK
+  full date of birth                   0  OK
+  street address                       0  OK
+  name longer than initial             0  OK
+  RESULT: PASS - no unmasked PII found
+
+RE-IDENTIFICATION RISK  (records unique on the visible quasi-identifiers)
+-------------------------------------------------------------------------
+  before: name + DOB               208 of 208  unique (100.0%)
+  before: DOB + ZIP                200 of 200  unique (100.0%)
+  after:  initials + birth year    202 of 208  unique (97.1%)
+  after:  birth year only            6 of 208  unique (2.9%)
+  after:  exact income (kept)      208 of 208  unique (100.0%)
+  Interpretation: the masking hides the values themselves - nobody can read an
+  email, phone, address or full DOB - but it is PSEUDONYMISATION, not
+  anonymisation. Initials + birth year still single out almost everyone, exact
+  income is effectively unique, and customer_id links straight back to the raw
+  record. That is acceptable for internal analytics behind access controls. For
+  external sharing: drop or tokenise customer_id, drop the initials, band income
+  (e.g. $25k bands) and generalise birth year (e.g. 5-year bands). See reflection.md.
