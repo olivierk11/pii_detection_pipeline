@@ -1,0 +1,242 @@
+==============================================================================
+DATA QUALITY REPORT  -  Part 1: Exploratory Data Quality Analysis
+==============================================================================
+Source file     : customers_raw.csv
+Records         : 220
+Columns         : 10 (schema matches expected: yes)
+Reference date  : 2026-12-02 (used for age / future-date checks)
+Row references  : 'line N' = line number in the CSV file (header = line 1)
+
+EXECUTIVE SUMMARY
+-----------------
+Records with at least one issue : 88 of 220 (40.0%)
+Fully clean records             : 132 (60.0%)
+Distinct issue types found      : 36
+
+Issue counts (records affected):
+     8  first_name not Title Case
+     8  account_status fixable by trim/lowercase
+     6  last_name not Title Case
+     5  missing address
+     4  missing first_name
+     4  missing email
+     4  missing phone
+     4  missing income
+     4  leading/trailing whitespace in first_name
+     4  leading/trailing whitespace in last_name
+     4  leading/trailing whitespace in account_status
+     4  duplicate customer_id
+     4  negative income
+     4  income > $10,000,000
+     4  invalid date_of_birth
+     4  future date_of_birth
+     4  invalid created_date
+     4  age > 150
+     4  invalid email
+     4  unrecoverable phone
+     4  first_name wrong length
+     4  last_name non-alphabetic
+     4  account_status not an allowed value
+     3  placeholder / too-short address
+     2  phone non-standard format: contains letters
+     2  phone non-standard format: (XXX) XXX-XXXX (parentheses)
+     2  date_of_birth non-ISO format: Month D, YYYY
+     2  created_date non-ISO format: NN/NN/YYYY (slash)
+     1  phone non-standard format: non-standard (5 digits)
+     1  phone non-standard format: XXX.XXX.XXXX (dots)
+     1  phone non-standard format: +1-XXX-XXX-XXXX (country code)
+     1  phone non-standard format: non-standard (13 digits)
+     1  date_of_birth non-ISO format: DD-MM-YYYY
+     1  date_of_birth non-ISO format: NN/NN/YYYY (slash)
+     1  created_date non-ISO format: unrecognised text
+     1  future created_date
+
+1. COMPLETENESS  (missing = empty, whitespace-only or a null token such as 'N/A')
+------------------------------------------------------------------------------
+  column           missing  % missing   rows (customer_id)
+  customer_id            0       0.0%   -
+  first_name             4       1.8%   156, 173, 185, 211
+  last_name              0       0.0%   -
+  email                  4       1.8%   181, 192, 203, 213
+  phone                  4       1.8%   137, 141, 179, 191
+  date_of_birth          0       0.0%   -
+  address                5       2.3%   138, 170, 171, 177, 188
+  income                 4       1.8%   136, 184, 214, 220
+  account_status         0       0.0%   -
+  created_date           0       0.0%   -
+
+  Overall cell completeness: 99.0% (21 missing of 2200 cells)
+
+2. DATA TYPES  (what pandas infers by default vs what the schema expects)
+-------------------------------------------------------------------------
+  column          pandas infers  expected               values conforming
+  customer_id     int64          integer                    220/220 (100.0%)
+  first_name      str            string                     216/216 (100.0%)
+  last_name       str            string                     220/220 (100.0%)
+  email           str            string                     216/216 (100.0%)
+  phone           str            string                     216/216 (100.0%)
+  date_of_birth   str            date                       216/220 (98.2%)
+  address         str            string                     215/215 (100.0%)
+  income          float64        numeric                    216/216 (100.0%)
+  account_status  str            string (categorical)       220/220 (100.0%)
+  created_date    str            date                       216/220 (98.2%)
+
+  Findings:
+  - date_of_birth and created_date load as plain strings, not datetimes, because
+    the columns mix several formats and contain impossible dates. They must be
+    parsed explicitly; pd.to_datetime() on the raw column would fail or guess.
+  - income loads as float64 only because every non-empty value happens to be
+    numeric; the type is right but the values are not (negatives, > $10M).
+  - customer_id loads as int64 - correct type, but not unique (see section 4).
+
+3. FORMAT ISSUES
+----------------
+  Phone formats:
+     208  XXX-XXX-XXXX (standard)
+       4  missing
+       2  contains letters   e.g. '555-CALL-NOW' (id 163), '555-CALL-NOW' (id 198)
+       2  (XXX) XXX-XXXX (parentheses)   e.g. '(796) 800-5240' (id 197), '(515) 674-5341' (id 207)
+       1  non-standard (5 digits)   e.g. '12345' (id 139)
+       1  XXX.XXX.XXXX (dots)   e.g. '525.663.5455' (id 195)
+       1  +1-XXX-XXX-XXXX (country code)   e.g. '+1-466-378-1509' (id 210)
+       1  non-standard (13 digits)   e.g. '000-000-0000000' (id 215)
+
+  date_of_birth formats:
+     216  YYYY-MM-DD
+       2  Month D, YYYY   e.g. 'March 25, 1972' (id 150), 'November 10, 1970' (id 157)
+       1  DD-MM-YYYY   e.g. '21-04-1964' (id 180)
+       1  NN/NN/YYYY (slash)   e.g. '12/18/1995' (id 183)
+
+  created_date formats:
+     217  YYYY-MM-DD
+       2  NN/NN/YYYY (slash)   e.g. '13/40/2026' (id 135), '13/40/2026' (id 216)
+       1  unrecognised text   e.g. 'not-a-date' (id 212)
+
+  Note: '12/18/1995' is only unambiguous because 18 cannot be a month; a value
+  like '03/04/1990' could be 3 April or 4 March. The pipeline reads slash dates
+  as MM/DD/YYYY (US data) and logs every non-ISO conversion for review.
+
+  Whitespace / casing problems:
+       4  leading/trailing spaces in first_name: '  Mark  ', '  Barbara  ', '  Betty  ', '  Kevin  '
+       4  leading/trailing spaces in last_name: ' Garcia', ' Perez', ' Smith', ' Johnson'
+       4  leading/trailing spaces in account_status: ' suspended ', ' inactive ', ' active ', ' inactive '
+       8  first_name not Title Case: 'JOSEPH', 'MaximilianusMaximilianusMaximilianusMaximilianusMaximilianus', 'MATTHEW', 'MaximilianusMaximilianusMaximilianusMaximilianusMaximilianus'
+       6  last_name not Title Case: 'O'Br13n', 'martinez', 'brown', 'martin'
+
+4. UNIQUENESS
+-------------
+  customer_id unique values : 216 of 220  ->  NOT UNIQUE
+    customer_id 31 appears on lines 32, 202:
+      line  32: Linda White <linda.white31@example.net>
+      line 202: Donna Thompson <donna.thompson201@example.net>
+    customer_id 57 appears on lines 58, 170:
+      line  58: Richard Wilson <richard.wilson57@example.com>
+      line 170: Thomas Moore <thomas.moore169@mail.example.com>
+    customer_id 61 appears on lines 62, 166:
+      line  62: Mark Thompson <mark.thompson61@mail.example.com>
+      line 166: Anthony Davis <anthony.davis165@example.net>
+    customer_id 64 appears on lines 65, 203:
+      line  65: Elizabeth Thomas <elizabeth.thomas64@example.net>
+      line 203: David Hernandez <david.hernandez202@example.net>
+  These are different people sharing an ID (an ID collision), not duplicate
+  records. In every collision the number embedded in the second person's email
+  (e.g. anthony.davis165) is the ID they were originally given.
+
+  Exact duplicate rows       : 0
+  Duplicate email addresses  : 0
+  Email number != customer_id: 4 rows (lines 166, 170, 202, 203)
+
+5. INVALID VALUES
+-----------------
+  Income range (raw): min -48,451.60  median 126,500.96  max 48,585,388.93
+
+  Negative income (4):
+    id  143: -15292.13
+    id  146: -27260.3
+    id  199: -7405.05
+    id  200: -48451.6
+
+  Income above $10,000,000 (4):
+    id  140: 48,585,388.93
+    id  166: 44,036,548.38
+    id  194: 25,849,779.11
+    id  218: 42,946,936.78
+    (All four are ~100x a typical income - consistent with a cents-vs-dollars
+     unit error, but that cannot be confirmed from the data alone.)
+
+  Invalid date_of_birth (4):
+    id  148: '2024-02-30'  -> impossible calendar date
+    id  152: '1990-13-05'  -> impossible calendar date
+    id  182: '2024-02-30'  -> impossible calendar date
+    id  187: '2024-02-30'  -> impossible calendar date
+  Future date_of_birth (4):
+    id  176: '2027-12-21'
+    id  189: '2034-07-25'
+    id  204: '2027-10-23'
+    id  206: '2035-10-28'
+
+  Invalid created_date (4):
+    id  135: '13/40/2026'  -> impossible calendar date
+    id  172: '2026-02-30'  -> impossible calendar date
+    id  212: 'not-a-date'  -> unparseable text
+    id  216: '13/40/2026'  -> impossible calendar date
+  Future created_date (1):
+    id  177: '2026-12-03'
+
+  Age > 150 years (4):
+    id  142: born 1838-02-28 -> age 188
+    id  151: born 1859-02-26 -> age 167
+    id  153: born 1839-02-06 -> age 187
+    id  154: born 1868-01-07 -> age 158
+
+  Invalid email format (4):
+    id  149: 'missing.domain@'
+    id  155: '@nodomain.com'
+    id  208: 'spaced name@example.com'
+    id  209: 'not-an-email'
+
+  Unrecoverable phone numbers (4):
+    id  139: '12345'  -> wrong digit count (5)
+    id  163: '555-CALL-NOW'  -> contains letters
+    id  198: '555-CALL-NOW'  -> contains letters
+    id  215: '000-000-0000000'  -> wrong digit count (13)
+
+  Invalid names (8):
+    id  147: first_name = 'MaximilianusMaximilianusMaximilianusMaxi...'  -> length 60
+    id  160: first_name = 'MaximilianusMaximilianusMaximilianusMaxi...'  -> length 60
+    id  162: first_name = 'MaximilianusMaximilianusMaximilianusMaxi...'  -> length 60
+    id  164: first_name = 'MaximilianusMaximilianusMaximilianusMaxi...'  -> length 60
+    id  133: last_name = 'O'Br13n'  -> non-alphabetic characters
+    id  178: last_name = 'Smith$'  -> non-alphabetic characters
+    id  196: last_name = '123456'  -> non-alphabetic characters
+    id  219: last_name = 'O'Br13n'  -> non-alphabetic characters
+
+  Placeholder or too-short addresses (3):
+    id  134: '1 A St'
+    id  168: '1 A St'
+    id  174: '1 A St'
+
+6. CATEGORICAL VALIDITY  (account_status must be active / inactive / suspended)
+------------------------------------------------------------------------------
+      78  'active'  valid
+      66  'suspended'  valid
+      64  'inactive'  valid
+       3  'SUSPENDED'  INVALID - fixable (trim/lowercase)
+       2  'unknown'  INVALID - not an allowed value
+       2  ' inactive '  INVALID - fixable (trim/lowercase)
+       1  'closed'  INVALID - not an allowed value
+       1  ' suspended '  INVALID - fixable (trim/lowercase)
+       1  'ACTIVE'  INVALID - fixable (trim/lowercase)
+       1  'ACTIVE-ish'  INVALID - not an allowed value
+       1  ' active '  INVALID - fixable (trim/lowercase)
+
+  Valid: 208  |  fixable by normalising: 8  |  needs a business decision: 4
+
+CONCLUSION
+----------
+  The dataset is structurally intact (all 10 columns, no exact duplicate rows),
+  but cannot be trusted as-is: customer_id is not unique, two date columns use
+  five different representations and include impossible dates, income has
+  negative and implausibly large values, and several fields contain placeholder
+  or junk values that look 'present' but carry no information. All of these are
+  addressed by the validation (Part 3) and cleaning (Part 4) steps.
