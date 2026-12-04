@@ -1,0 +1,83 @@
+==============================================================================
+PIPELINE EXECUTION REPORT  -  Part 6: End-to-End Pipeline
+==============================================================================
+Status          : SUCCESS
+Started         : 2026-12-02 15:56:37
+Duration        : 0.57 s
+Input           : data\customers_raw.csv
+Output folder   : output
+Reference date  : 2026-12-02
+Environment     : Python 3.12.4, pandas 3.1.2, Windows
+Log file        : pipeline.log
+
+FLOW
+----
+  Load -> Profile -> Validate(raw) -> Clean -> Validate(cleaned) -> Detect PII
+       -> Mask -> Save -> Report
+
+STEPS
+-----
+  step                                      type      status       time
+  1. Load raw data                          critical  SUCCESS     0.02s
+      - 220 rows x 10 columns; schema OK
+  2. Profile data quality                   report    SUCCESS     0.21s
+      - 36 issue types; 88 records affected
+  3. Validate raw data                      report    SUCCESS     0.07s
+      - 103 errors, 8 warnings, 84 rows failing
+  4. Clean data                             critical  SUCCESS     0.03s
+      - 89 changes; 220 rows kept
+  5. Validate cleaned data (quality gate)   critical  SUCCESS     0.07s
+      - 0 errors, 0 warnings
+      - quality gate PASSED
+  6. Detect PII                             report    SUCCESS     0.09s
+      - 1519 PII values; 207 critical-risk records
+  7. Mask PII (leak gate)                   critical  SUCCESS     0.02s
+      - 220 rows masked; leak check PASSED
+  8. Save outputs                           critical  SUCCESS     0.05s
+      - 4 files written
+  9. Write execution report                 always    SUCCESS  
+
+DATA METRICS
+------------
+  Rows in                         : 220
+  Rows out (cleaned / masked)     : 220 / 220
+  Rows dropped                    : 0
+  Changes applied                 : 89
+  Rows carrying dq_flags          : 72
+  Validation errors  raw          : 103 in 84 rows (8 warnings)
+  Validation errors  cleaned      : 0 (0 warnings)
+  Row pass rate                   : 61.8% -> 100.0%
+  PII values detected             : 1519
+  Critical-risk records (raw)     : 207
+  PII leaks in masked output      : 0
+
+QUALITY GATES
+-------------
+  [PASS] Schema matches expected columns
+  [PASS] Cleaned data has 0 validation errors
+  [PASS] Every blank value explained by a dq_flag
+  [PASS] Masked output has 0 PII leaks
+
+OUTPUT FILES
+------------
+  data_quality_report.txt          11,288 bytes  sha256:6fc648b3ddbd  
+  validation_results.txt           18,623 bytes  sha256:c195b536b7dd  
+  pii_detection_report.txt          7,872 bytes  sha256:767cc0efd20e  
+  customers_cleaned.csv            31,901 bytes  sha256:ffcfdd21426e  220 rows
+  customers_masked.csv             23,678 bytes  sha256:d6e2abb9782e  220 rows
+  cleaning_log.txt                 21,092 bytes  sha256:a69c2f7651e9  
+  masked_sample.txt                 9,708 bytes  sha256:f26be930fad8  
+  pipeline_execution_report.txt (this file)
+  pipeline.log                  (detailed log)
+
+ERROR HANDLING
+--------------
+  - FileNotFoundError / CSV parse errors / SchemaError are raised by the Load step
+    and stop the run (nothing downstream can work without valid input).
+  - Report-only steps (profile, raw validation, PII detection) may fail without
+    stopping the run; the failure is recorded here and the status becomes
+    'SUCCESS WITH WARNINGS'.
+  - QualityGateError stops the run before anything is published if cleaned data
+    is still invalid or the masked file leaks PII.
+  - This report is written in a 'finally' block, so it exists even on failure;
+    the process exit code (0/1) lets a scheduler alert on failure.
