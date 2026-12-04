@@ -1,0 +1,19 @@
+2026-12-02 15:56:37,776 | INFO    | pipeline | Pipeline started: input=data/customers_raw.csv output=output ref_date=2026-12-02
+2026-12-02 15:56:37,776 | INFO    | pipeline | START 1. Load raw data
+2026-12-02 15:56:37,797 | INFO    | pipeline | DONE  1. Load raw data (0.02s) 220 rows x 10 columns; schema OK
+2026-12-02 15:56:37,797 | INFO    | pipeline | START 2. Profile data quality
+2026-12-02 15:56:38,015 | INFO    | pipeline | DONE  2. Profile data quality (0.21s) 36 issue types; 88 records affected
+2026-12-02 15:56:38,015 | INFO    | pipeline | START 3. Validate raw data
+2026-12-02 15:56:38,080 | INFO    | pipeline | DONE  3. Validate raw data (0.07s) 103 errors, 8 warnings, 84 rows failing
+2026-12-02 15:56:38,080 | INFO    | pipeline | START 4. Clean data
+2026-12-02 15:56:38,115 | INFO    | pipeline | DONE  4. Clean data (0.03s) 89 changes; 220 rows kept
+2026-12-02 15:56:38,115 | INFO    | pipeline | START 5. Validate cleaned data (quality gate)
+2026-12-02 15:56:38,189 | INFO    | pipeline | DONE  5. Validate cleaned data (quality gate) (0.07s) 0 errors, 0 warnings; quality gate PASSED
+2026-12-02 15:56:38,189 | INFO    | pipeline | START 6. Detect PII
+2026-12-02 15:56:38,277 | INFO    | pipeline | DONE  6. Detect PII (0.09s) 1519 PII values; 207 critical-risk records
+2026-12-02 15:56:38,277 | INFO    | pipeline | START 7. Mask PII (leak gate)
+2026-12-02 15:56:38,296 | INFO    | pipeline | DONE  7. Mask PII (leak gate) (0.02s) 220 rows masked; leak check PASSED
+2026-12-02 15:56:38,296 | INFO    | pipeline | START 8. Save outputs
+2026-12-02 15:56:38,348 | INFO    | pipeline | DONE  8. Save outputs (0.05s) 4 files written
+2026-12-02 15:56:38,652 | INFO    | pipeline | Execution report written to output\pipeline_execution_report.txt
+2026-12-02 15:56:38,652 | INFO    | pipeline | Pipeline finished: SUCCESS
